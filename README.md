@@ -1,6 +1,6 @@
 # Support Agent
 
-A conversational, tool-using support agent for a fictional online store . It looks up orders, changes the shipping address on unshipped orders (the only write), and files tickets for humans for everything else.
+A conversational, tool-using support agent for a fictional online store. It looks up orders, changes the shipping address on unshipped orders (the only write), and files tickets for humans for everything else.
 
 **Status:** early development. The FastAPI app boots and creates the SQLite tables. The agent, tools, and evals are not built yet. See [`project_checklist.md`](project_checklist.md) for the plan and progress.
 

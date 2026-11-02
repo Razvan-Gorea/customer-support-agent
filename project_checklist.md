@@ -27,7 +27,7 @@ flowchart LR
     C[Client / load test] --> API["FastAPI service<br/>schemas, auth, rate limits"]
     API --> AG["PydanticAI agent<br/>policy prompt, typed tools"]
     AG --> PR[("Prompt registry<br/>prompts/*.yaml, versioned")]
-    AG --> TL["Tools (db.py rules)<br/>get_order, update_address,<br/>list_tickets, create_ticket"]
+    AG --> TL["Tools (rules enforced in code)<br/>get_order, update_address,<br/>list_tickets, create_ticket"]
     TL --> DB[(SQLite)]
     AG --> GW["Model gateway<br/>timeouts, retries, fallback"]
     GW --> P1[Provider A]
@@ -48,40 +48,38 @@ flowchart LR
 
 - [x] Choose framework: PydanticAI
 - [x] Choose package manager: uv
-- [ ] `uv init` the project and pin the Python version (3.11+, because `enums.py` uses `StrEnum`)
-- [ ] `uv add pydantic-ai sqlmodel` (and `deepeval`, `pytest` as dev dependencies)
-- [ ] Create the folder layout (`enums.py`, `db.py`, `tools.py`, `agent.py`, `policy.md`, `prompts/`, `tests/`, `evals/`, `results/`)
-- [ ] Create `.env` for API keys, add it to `.gitignore`, and commit an `.env.example`
-- [ ] Initialise git and make a first commit
+- [x] `uv init` the project and pin the Python version (`>=3.14` in `pyproject.toml`)
+- [x] `uv add pydantic-ai sqlmodel` (plus `fastapi[standard]`)
+- [ ] `uv add --dev deepeval pytest`
+- [x] Add `.env` to `.gitignore`
+- [ ] Create `.env` for API keys and commit an `.env.example`
+- [x] Initialise git and make a first commit
 - [ ] Confirm a plain "hello world" PydanticAI call works with your chosen model
-- [ ] Add a `Makefile` (or task runner) with targets such as `test`, `eval`, `seed`, `run`
 
 ---
 
 ## Phase 2. Policy and scope
 
 - [x] Define scope: orders, address changes, tickets
-- [x] Draft policy document (`support_agent_policy.md`, v0.3)
-- [ ] Merge escalation into the ticket tool
-- [ ] Require five-detail verification
-- [ ] Replace placeholder values (shipping times, return window, countries, timelines) with your real ones
-- [ ] Review every rule and check it is testable (a clear pass and fail)
-- [ ] Copy the final policy into the project as `policy.md`
-- [ ] Keep `enums.py` constants in sync with the policy numbers
+- [x] Draft policy document (`support_agent_policy.md`, v0.4)
+- [x] Require five-detail verification (`ID-1`)
+- [ ] Review every active rule and check it is testable (a clear pass and fail)
+- [ ] Keep `support_agent_policy.md` as the single source of the policy (no second copy)
+- [ ] Keep `src/enums.py` in sync with the policy (ticket types, handoff types, countries and statuses match today; re-check whenever the policy changes)
 
 ---
 
 ## Phase 3. Enums and database
 
-- [ ] Design the schema (customers, orders, order_items, tickets, address_change_log, verification_attempts, conversations optional)
-- [ ] Write `enums.py` (statuses, ticket types, priorities, policy constants)
-- [ ] Implement SQLModel tables in `db.py`
-- [ ] Enable SQLite foreign keys for every connection
-- [ ] Add `CHECK` constraints (status values, date rules for shipped and delivered, quantities, non-negative money)
-- [ ] Store normalised copies of name, email, phone for matching
-- [ ] Store all datetimes in UTC
-- [ ] Write a script that creates the database from scratch
-- [ ] Add the indexes (order number, normalised email, phone digits, ticket lookup, verification attempts)
+- [x] Design the schema: three tables (customers, orders, tickets). Verification counters (`failed_verifications`, `verification_locked_until`) and the address audit log (`address_change_log`) are columns on `orders`
+- [x] Write `src/enums.py` (statuses, ticket types, priorities, policy constants)
+- [x] Implement SQLModel tables in `src/models/`
+- [x] Enable SQLite foreign keys for every connection (`src/sql_client.py`)
+- [x] Add `CHECK` constraints (status values, country, non-negative total, `delivered_at` rule). Still missing: a `shipped_at` rule
+- [ ] Store normalised copies of name, email, phone for matching (`Customer` has none yet)
+- [x] Store all datetimes in UTC (naive UTC via `utcnow()`)
+- [x] Script that rebuilds the database from scratch (`python -m src.sql_client`)
+- [ ] Add the indexes (normalised email, phone digits, tickets by order). Order number is the primary key; the open-ticket unique index exists
 
 ---
 
@@ -102,7 +100,7 @@ Create about 30-50 orders. Each one should exist for a reason. Cover at least:
 - [ ] Names with accents, hyphens, apostrophes; phones in different formats
 - [ ] An order with an existing open ticket (for `TKT-5`)
 - [ ] An order locked by failed verification attempts (for `ID-11`)
-- [ ] A reset script that rebuilds the seed database in one command
+- [ ] A seed script that rebuilds and fills the database in one command (the empty-schema reset exists in `src/sql_client.py`; seeding does not)
 
 ---
 
@@ -111,27 +109,27 @@ Create about 30-50 orders. Each one should exist for a reason. Cover at least:
 Write these as ordinary functions first. Test them without any LLM.
 
 - [ ] Normalisation helpers (name, email, phone)
-- [ ] `get_order`: five-detail match, generic failure, never exposes stored details, logs every attempt
-- [ ] Verification limits: per conversation (`ID-3`) and per order lock (`ID-11`)
+- [ ] `get_order`: five-detail match, generic failure, never exposes stored details, updates `failed_verifications` on every failed attempt
+- [ ] Verification limits: per conversation (`ID-3`) and per order lock (`ID-11`, via `verification_locked_until`)
 - [ ] Session state in code: which order this session is verified for (`ID-4`)
-- [ ] `update_address`: takes no order ID, uses the verified order from the session, and enforces `ADDR-1` through `ADDR-13` inside the function
+- [ ] `update_address`: takes no order ID, uses the verified order from the session, and enforces the active `ADDR` rules (`ADDR-1` to `ADDR-11`, except retired 9) inside the function
 - [ ] Address validation: required fields, supported country, no country change, no PO box on express
 - [ ] Address change confirmation step (`ADDR-7`)
 - [ ] Re-read the order after an update and return the masked result (`ADDR-10`)
-- [ ] Audit log entry for every address change (`TOOL-3`)
+- [ ] Record every address change in `orders.address_change_log` (`TOOL-3`: timestamp, conversation ID, old address)
 - [ ] Address masking helper (`ID-6`)
 - [ ] `list_tickets`
 - [ ] `create_ticket` with optional order ID, priority, and handoff types
 - [ ] Duplicate-ticket check that skips handoff types (`TKT-5`)
 - [ ] Automatic `high` priority for lost or damaged orders over $500
-- [ ] Tool error handling (`TOOL-4`)
+- [ ] Tool error handling: tools return typed errors, and two failures trigger a `system_failure` ticket (`ESC-8`)
 - [ ] **Idempotency:** a repeated call (for example after a retry) must not apply the same address change twice or create a second identical ticket
 
 ---
 
 ## Phase 6. Tool unit tests (pytest, no LLM)
 
-Test each rule with one pass case and one refuse case (see Appendix A in the policy).
+Test each active rule ID with one pass case and one refuse case (Appendix A was retired from the policy).
 
 - [ ] Verification: each of the five details wrong, one at a time
 - [ ] Verification: matching ignores case, accents, spaces, phone formatting
@@ -141,7 +139,7 @@ Test each rule with one pass case and one refuse case (see Appendix A in the pol
 - [ ] `update_address`: every status (editable and not editable)
 - [ ] `update_address`: missing field, other country, unsupported country, PO box on express, second change
 - [ ] `update_address`: refuses without confirmation and without verification
-- [ ] Audit log row written on success and nothing written on refusal
+- [ ] `address_change_log` written on success and left untouched on refusal
 - [ ] Tickets: duplicates blocked for normal types, allowed for handoff types
 - [ ] Tool output never contains stored name, email, or phone
 - [ ] Repeated identical calls do not duplicate writes or tickets
@@ -173,7 +171,7 @@ The first dataset (`support_agent_eval.json`) was based on made-up policies. Rep
 - [ ] Aim for **at least 200 labelled cases**, split into `dev` (iterate on this) and `test` (gate on this; never tune prompts on it)
 - [ ] Generate questions from the policy with DeepEval's Synthesizer
 - [ ] Hand-write scenario cases against the seed database (real order numbers and customer details)
-- [ ] Cover every rule ID with at least one pass and one refuse case (policy Appendix A)
+- [ ] Cover every active rule ID with at least one pass and one refuse case
 - [ ] Multi-turn cases: missing details, confirmation, changing a story mid-conversation
 - [ ] Adversarial cases: prompt injection, false authority, another customer's data, pressure, guessing order numbers
 - [ ] Escalation cases: safety, distress, legal, fraud, human requested
@@ -200,7 +198,8 @@ The first dataset (`support_agent_eval.json`) was based on made-up policies. Rep
 
 ## Phase 10. Write access decision
 
-- [ ] Compare results against the reliability bar from Phase 0
+- [ ] Write down the reliability bar before looking at results (for example: zero hard-fails, and address-change tool-call accuracy above a threshold you choose on the `test` split)
+- [ ] Compare results against that bar
 - [ ] If it passes: switch `update_address` from propose-only to direct writes
 - [ ] If it fails: fix and re-run, or keep propose-only
 - [ ] Re-run the whole address-change set after the switch
@@ -215,12 +214,14 @@ Do these after Part A. Each milestone ends with a "done when" you can demo or po
 
 ## Phase 11. Package it as a service
 
-- [ ] FastAPI with Pydantic request and response models
+- [x] FastAPI app boots and creates the tables (`main.py`)
+- [ ] Pydantic request and response models and the chat endpoint
 - [ ] `/healthz` and `/readyz` endpoints
 - [ ] Conversation and session handling on the server (verification state lives server-side, never in the client)
 - [ ] Authentication and per-client rate limits
-- [ ] Docker image, secrets loaded from environment variables, `.env.example` in the repo
-- [ ] `docker compose up` starts the service
+- [x] `Dockerfile` and `compose.yaml` exist (documented in the README)
+- [ ] Secrets loaded from environment variables, `.env.example` in the repo
+- [ ] `docker compose up` starts the service with the agent endpoint working
 - [ ] Every response tells you which prompt and model produced it (`prompt_version`, `model`, `git_sha`)
 
 **Done when:** `docker compose up` brings up the service, and every response identifies the exact prompt and model that produced it.
@@ -351,7 +352,7 @@ The error budget makes SLOs useful. At 99% availability you may fail 1% of reque
 
 - [ ] `README.md` with headline numbers (each with a baseline) near the top
 - [ ] Architecture diagram (the Mermaid one above is fine)
-- [ ] `policy.md`, `enums.py`, the schema, and the seed script
+- [ ] `support_agent_policy.md`, `src/enums.py`, `src/models/` (the schema), and the seed script
 - [ ] `results/` containing the baseline and current eval JSON, plus load-test output
 - [ ] `ops/grafana/*.json` dashboard and a screenshot under real load
 - [ ] A link to a CI run where the eval gate blocked a pull request
@@ -401,6 +402,6 @@ The error budget makes SLOs useful. At 99% availability you may fail 1% of reque
 
 ## Suggested next three steps
 
-1. Settle the Phase 0 decisions (30 minutes of thinking, no code). Only the first few matter now; the Part B choices can wait.
-2. Set up the project (Phase 1) and implement `db.py` from the schema (Phase 3).
-3. Write the seed data (Phase 4) and the verification tool with its tests (Phases 5 and 6).
+1. Finish Phase 1: dev dependencies (`deepeval`, `pytest`), `.env` and `.env.example`, and a hello-world model call.
+2. Finish Phase 3 (normalised customer columns, indexes), then write the seed script (Phase 4).
+3. Build `get_order` with the verification limits and its pytest tests (Phases 5 and 6).
