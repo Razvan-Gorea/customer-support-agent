@@ -1,0 +1,9 @@
+__pycache__
+*.pyc
+.git
+.gitignore
+project_checklist.md
+support_agent_policy.md
+README.md
+.python-version
+.venv

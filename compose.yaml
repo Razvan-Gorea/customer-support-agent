@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # live reload (the Dockerfile runs uvicorn --reload); also keeps src/database.db on the host
+      - ./src:/app/src
+      - ./main.py:/app/main.py
