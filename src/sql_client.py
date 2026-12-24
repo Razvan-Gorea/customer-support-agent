@@ -1,19 +1,15 @@
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
+import os
+
 from sqlmodel import Session, SQLModel, create_engine
 
 import src.models
 
-sqlite_file_name = "src/database.db"
-sqlite_url = f"sqlite:///{sqlite_file_name}"
+# default matches the `db` service in compose.yaml, as seen from the host
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql+psycopg://support:support@localhost:5433/support"
+)
 
-engine = create_engine(sqlite_url)
-
-
-@event.listens_for(Engine, "connect")
-def _sqlite_foreign_keys_on(dbapi_connection, _):
-    # SQLite ignores foreign keys unless enabled on every connection
-    dbapi_connection.execute("PRAGMA foreign_keys=ON")
+engine = create_engine(DATABASE_URL)
 
 
 def create_db_and_tables():
@@ -33,4 +29,4 @@ def get_session():
 
 if __name__ == "__main__":
     reset_db()
-    print(f"rebuilt {sqlite_file_name}")
+    print(f"rebuilt {engine.url.render_as_string(hide_password=True)}")

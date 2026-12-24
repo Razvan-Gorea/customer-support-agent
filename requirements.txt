@@ -823,6 +823,34 @@ protobuf==7.36.2 \
     #   googleapis-common-protos
     #   logfire-sdk
     #   opentelemetry-proto
+psycopg==3.3.11 \
+    --hash=sha256:4def5804265c295cf4ceb25687864f9e1dcb10960d2aa3696f00976e8c4583c4 \
+    --hash=sha256:df7bcaeacddfe33dd05bf8d83b1ea575af3a1f79346f6a675f5f78d32eccc94e
+    # via support-agent
+psycopg-binary==3.3.11 ; implementation_name != 'pypy' \
+    --hash=sha256:027c837f050a45b76c939588d543632175a0b4fe02b46e6943ab90589d8a004f \
+    --hash=sha256:05d20016ed10bfc397f489e89cba74245ae42cc6000254dee8b5d1ac9a4b8a07 \
+    --hash=sha256:0b7a424d3c6f3b9b541168e0b30363ce1191d496b4742fb11420bbaef5bc2c96 \
+    --hash=sha256:240912e7a2f105fbfa50c5b69de6a715e99f27f4f82441887d242b874ab5fdcb \
+    --hash=sha256:25386ac74165bc8908ddf749f864eca6467015f46be7b8fc554bae69c462c420 \
+    --hash=sha256:272dd8729cfc096147f344c781099dc16f68ac2a3eba2effbbb76eef7549d5f7 \
+    --hash=sha256:341d08433e2d1eed084bb68f286f170ef0231aef6193ab7844e63e0f6db3830b \
+    --hash=sha256:44565e98b772bce98f90d5980657cef796166813da163e161460a060f6f0ac69 \
+    --hash=sha256:519d3590309a09939005c7e606b3149a5d2785916ddb311b230af58edaa2d399 \
+    --hash=sha256:55c1b7bcdc2e7f095cf7d50ba43675497adcb7e75a53de655de813e628a6de33 \
+    --hash=sha256:7026329b46e44d10f5a011a00f3464f6a785e1187332ebb8409c8efefa3d48c0 \
+    --hash=sha256:7507143d7f843ce471ef3bdda018e37e89299afeae4c1f3e382edf68e8b6ee8c \
+    --hash=sha256:77763020630c44edb46e44e78570601411644a442e85c6085d979c939f603049 \
+    --hash=sha256:886f9f417243368c1d71e5f0df554ff6173d90308b6b02669212542dde4fa6a0 \
+    --hash=sha256:aae94ca527797e278dd7668824eb3493050d077dde217cad4c1ac2929f0c9c3a \
+    --hash=sha256:bfabd8fbd53ce0a40f12b6cc31208f19d44e8fb1dd89ef2531fa9d14ca8bf6c8 \
+    --hash=sha256:c6e35fbb1e1ebd59ba1f996048cee7eb091960388b01a7aca3d30d11cc4b9eb3 \
+    --hash=sha256:d2044dea47b9ae99c6260a746554ad793325a31ebe466c16b7a1146cd7acaa01 \
+    --hash=sha256:e50e6c559109f939582b0cf9cf39e35a1a5c364d4be92f84f1dea4f4d8048d4a \
+    --hash=sha256:f58aa77db3392bc417ea4154a3f37749fb017f70e8aca2c5fb3f6a4a6d7fc876 \
+    --hash=sha256:f6a753185cc0246cc7485c080175fe8dc303db641988a80582041048ed0749ed \
+    --hash=sha256:f6fb8271ff8a2f7ca6d9e063d5507a8a34409c6f79086e670b63e34c0bebeaf5
+    # via psycopg
 py-key-value-aio==0.4.6 \
     --hash=sha256:267c03c3e24cb99d3097612f8a5cfd8e11785c6a2975e272db0e303ea1850bfd \
     --hash=sha256:820b30c7959fc738ea3d00160cdb10cd258f51e38737b2add530defeea1ded77
@@ -1395,6 +1423,10 @@ typing-inspection==0.4.4 \
     #   pydantic-ai-slim
     #   pydantic-graph
     #   pydantic-settings
+tzdata==2026.6 ; sys_platform == 'win32' \
+    --hash=sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec \
+    --hash=sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d
+    # via psycopg
 urllib3==2.8.0 \
     --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
     --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63

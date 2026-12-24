@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from pydantic import NaiveDatetime
 from sqlalchemy import CheckConstraint
 from sqlmodel import Field, SQLModel
 
@@ -7,7 +8,7 @@ from src.enums import SUPPORTED_COUNTRIES, OrderStatus, ShippingMethod
 
 
 def utcnow() -> datetime:
-    # all datetimes are naive UTC; SQLite drops tzinfo anyway
+    # all datetimes are naive UTC; columns are TIMESTAMP WITHOUT TIME ZONE
     return datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -33,12 +34,12 @@ class Order(SQLModel, table=True):
     shipping_method: str
     total_cents: int
     items_json: str  # JSON list of {sku, name, qty, price_cents, final_sale}
-    ordered_at: datetime = Field(default_factory=utcnow)
-    shipped_at: datetime | None = None
-    delivered_at: datetime | None = None
+    ordered_at: NaiveDatetime = Field(default_factory=utcnow)
+    shipped_at: NaiveDatetime | None = None
+    delivered_at: NaiveDatetime | None = None
     carrier: str | None = None
     tracking_number: str | None = None
-    tracking_updated_at: datetime | None = None
+    tracking_updated_at: NaiveDatetime | None = None
     delivery_name: str  # recipient, may differ from the customer (ADDR-3)
     delivery_street: str
     delivery_city: str
@@ -48,4 +49,4 @@ class Order(SQLModel, table=True):
     address_change_log: str | None = None
     # ID-11: 5 failed verifications lock the order for 24h
     failed_verifications: int = 0
-    verification_locked_until: datetime | None = None
+    verification_locked_until: NaiveDatetime | None = None

@@ -2,7 +2,7 @@
 
 Work top to bottom. Each phase depends on the ones before it. Items marked `[x]` are already done.
 
-**Project in one line:** A conversational, tool-using support agent for an online store. It looks up orders in SQLite, changes shipping addresses on unshipped orders (the only write), and files tickets for humans for everything else. Built with PydanticAI, tested with pytest and DeepEval, then operated like a production service.
+**Project in one line:** A conversational, tool-using support agent for an online store. It looks up orders in PostgreSQL, changes shipping addresses on unshipped orders (the only write), and files tickets for humans for everything else. Built with PydanticAI, tested with pytest and DeepEval, then operated like a production service.
 
 **The sentence you want a reviewer to read:**
 "I built a tool-using support agent with code-enforced identity checks and a gated write action. It has a versioned policy and prompt, an eval gate in CI, end-to-end tracing, latency and cost SLOs, provider failover, and a rollback I actually tested. Here are the numbers."
@@ -28,7 +28,7 @@ flowchart LR
     API --> AG["PydanticAI agent<br/>policy prompt, typed tools"]
     AG --> PR[("Prompt registry<br/>prompts/*.yaml, versioned")]
     AG --> TL["Tools (rules enforced in code)<br/>get_order, update_address,<br/>list_tickets, create_ticket"]
-    TL --> DB[(SQLite)]
+    TL --> DB[(PostgreSQL)]
     AG --> GW["Model gateway<br/>timeouts, retries, fallback"]
     GW --> P1[Provider A]
     GW --> P2[Provider B]
@@ -74,7 +74,7 @@ flowchart LR
 - [x] Design the schema: three tables (customers, orders, tickets). Verification counters (`failed_verifications`, `verification_locked_until`) and the address audit log (`address_change_log`) are columns on `orders`
 - [x] Write `src/enums.py` (statuses, ticket types, priorities, policy constants)
 - [x] Implement SQLModel tables in `src/models/`
-- [x] Enable SQLite foreign keys for every connection (`src/sql_client.py`)
+- [x] Use PostgreSQL, configured with `DATABASE_URL` (`src/sql_client.py`)
 - [x] Add `CHECK` constraints (status values, country, non-negative total, `delivered_at` rule). Still missing: a `shipped_at` rule
 - [ ] Store normalised copies of name, email, phone for matching (`Customer` has none yet)
 - [x] Store all datetimes in UTC (naive UTC via `utcnow()`)

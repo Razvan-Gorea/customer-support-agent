@@ -1,5 +1,4 @@
-from datetime import datetime
-
+from pydantic import NaiveDatetime
 from sqlalchemy import CheckConstraint, Index, text
 from sqlmodel import Field, SQLModel
 
@@ -16,7 +15,7 @@ class Ticket(SQLModel, table=True):
         # TKT-5: one open ticket per (order, type); handoff types are exempt
         Index(
             "uq_open_ticket_per_order_type", "order_id", "type", unique=True,
-            sqlite_where=text(f"status = 'open' AND NOT ({_in('type', HANDOFF_TYPES)})"),
+            postgresql_where=text(f"status = 'open' AND NOT ({_in('type', HANDOFF_TYPES)})"),
         ),
     )
     id: int | None = Field(default=None, primary_key=True)
@@ -26,4 +25,4 @@ class Ticket(SQLModel, table=True):
     status: str = TicketStatus.OPEN
     summary: str
     requested_outcome: str | None = None
-    created_at: datetime = Field(default_factory=utcnow)
+    created_at: NaiveDatetime = Field(default_factory=utcnow)

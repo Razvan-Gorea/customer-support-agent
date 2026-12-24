@@ -3,7 +3,32 @@ services:
     build: .
     ports:
       - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://support:support@db:5432/support
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      # live reload (the Dockerfile runs uvicorn --reload); also keeps src/database.db on the host
+      # live reload (the Dockerfile runs uvicorn --reload)
       - ./src:/app/src
       - ./main.py:/app/main.py
+
+  db:
+    image: postgres:18
+    environment:
+      # local development credentials only
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+      POSTGRES_DB: support
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U support -d support"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  pgdata:
