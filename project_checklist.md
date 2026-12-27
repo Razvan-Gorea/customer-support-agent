@@ -50,11 +50,11 @@ flowchart LR
 - [x] Choose package manager: uv
 - [x] `uv init` the project and pin the Python version (`>=3.14` in `pyproject.toml`)
 - [x] `uv add pydantic-ai sqlmodel` (plus `fastapi[standard]`)
-- [ ] `uv add --dev deepeval pytest`
+- [x] `uv add --dev deepeval pytest`
 - [x] Add `.env` to `.gitignore`
-- [ ] Create `.env` for API keys and commit an `.env.example`
+- [x] Create `.env` for API keys and commit an `.env.example`
 - [x] Initialise git and make a first commit
-- [ ] Confirm a plain "hello world" PydanticAI call works with your chosen model
+- [x] Confirm a plain "hello world" PydanticAI call works with your chosen model
 
 ---
 
